@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- 메신저 공유용 오픈그래프 -->
+    <meta property="og:title" content="SECO 비전 및 미래전략 교육">
+    <meta property="og:description" content="2026. 04. 21(화) 09:30 | 군포 R&D센터">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=400">
+    <meta property="og:type" content="website">
+
+    <title>SECO 비전 및 미래전략 교육</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCWsympwDEnWN852DZTMbeND41af996TLM",
+            authDomain: "seco-vision-629fc.firebaseapp.com",
+            projectId: "seco-vision-629fc",
+            storageBucket: "seco-vision-629fc.firebasestorage.app",
+            messagingSenderId: "192898335400",
+            appId: "1:192898335400:web:c5d15b113d1f4bdf70389d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 익명 인증
+        try {
+            await signInAnonymously(auth);
+        } catch (e) {
+            console.error("Auth Error:", e);
+        }
+
+        window.submitRSVP = async () => {
+            const user = auth.currentUser;
+            if (!user) {
+                showModal("사용자 인증 중입니다. 잠시 후 다시 시도해 주세요.");
+                return;
+            }
+
+            const name = document.getElementById('userName').value.trim();
+            const dept = document.getElementById('userDept').value.trim();
+            const laptop = document.getElementById('laptopStatus').value;
+            const msg = document.getElementById('userMsg').value.trim();
+            const agree = document.getElementById('privacyAgree').checked;
+
+            if (!name || !dept || !laptop || !agree) {
+                showModal("필수 항목을 모두 입력 및 동의해 주세요.");
+                return;
+            }
+
+            try {
+                const attendanceRef = collection(db, 'attendance');
+                await addDoc(attendanceRef, {
+                    uid: user.uid,
+                    name: name,
+                    department: dept,
+                    laptop: laptop,
+                    message: msg,
+                    timestamp: new Date().toISOString()
+                });
+                showModal("참석 확인이 완료되었습니다.");
+                document.getElementById('rsvp-form').innerHTML = `
+                    <div style='text-align:center; background:#E8F5E9; color:#2E7D32; font-weight:700; padding:20px; border-radius:12px;'>
+                        참석 확인 완료<br><span style="font-size:12px; font-weight:400;">본 교육은 유급 근로시간으로 인정됩니다.</span>
+                    </div>`;
+            } catch (e) {
+                showModal("저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                console.error(e);
+            }
+        };
+
+        window.showModal = (msg) => {
+            document.getElementById('modalMsg').innerText = msg;
+            document.getElementById('customModal').style.display = 'flex';
+        };
+        window.closeModal = () => {
+            document.getElementById('customModal').style.display = 'none';
+        };
+    </script>
+    
+    <style>
+        :root { --primary: #002B5B; --accent: #C5A059; --bg: #FFFFFF; --text-main: #1A1A1A; --text-sub: #666666; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; }
+        body { background-color: #F0F2F5; display: flex; justify-content: center; }
+        
+        .container { width: 100%; max-width: 480px; background-color: var(--bg); min-height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        
+        .header { background-color: var(--primary); color: white; padding: 45px 20px 35px; }
+        .header .label { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 10px; display: block; letter-spacing: 0.8px; }
+        .header h1 { font-size: clamp(19px, 5.2vw, 22px); font-weight: 700; word-break: keep-all; line-height: 1.3; }
+        
+        .summary-container { padding: 0 16px; margin-top: -25px; z-index: 10; }
+        .summary-box { background: white; border-radius: 16px; display: flex; padding: 18px 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.02); }
+        .summary-item { flex: 1; text-align: center; position: relative; }
+        .summary-item:not(:last-child)::after { content: ''; position: absolute; right: 0; top: 20%; height: 60%; width: 1px; background-color: #EEE; }
+        .summary-item i { color: var(--accent); font-size: 16px; margin-bottom: 6px; display: block; }
+        .summary-item .lab { font-size: 10px; color: var(--text-sub); margin-bottom: 2px; }
+        .summary-item .val { font-size: clamp(12px, 3.5vw, 14px); font-weight: 700; color: var(--primary); }
+
+        section { padding: 25px 16px; }
+        .section-title { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+        .section-title::before { content: ''; width: 4px; height: 18px; background-color: var(--accent); border-radius: 2px; }
+        
+        .schedule-card { background: #F8F9FB; border-radius: 16px; padding: 15px; }
+        .row { display: flex; padding: 12px 0; border-bottom: 1px solid #EAECEF; }
+        .row:last-child { border-bottom: none; }
+        .time { min-width: 85px; font-size: 13px; font-weight: 700; color: var(--accent); }
+        .desc h4 { font-size: 15px; color: var(--text-main); margin-bottom: 3px; }
+        .desc p { font-size: 13px; color: var(--text-sub); line-height: 1.4; }
+        
+        .form-card { background: #F0F4F8; padding: 20px; border-radius: 16px; }
+        .form-card input[type="text"] { width: 100%; padding: 14px; margin-bottom: 10px; border: 1px solid #DDD; border-radius: 8px; font-size: 14px; -webkit-appearance: none; appearance: none; }
+        .privacy-box { font-size: 12px; color: #666; margin-bottom: 15px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+        .privacy-box input { width: 16px; height: 16px; margin-top: 2px; }
+        .submit-btn { width: 100%; background: var(--accent); color: white; padding: 16px; border: none; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; transition: opacity 0.2s; }
+        .submit-btn:active { opacity: 0.8; }
+        
+        .urgent { background: #E3F2FD; color: #0D47A1; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 20px; line-height: 1.4; }
+        .contact-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--primary); color: white; text-decoration: none; padding: 18px; border-radius: 16px; font-weight: 700; font-size: 16px; margin-top: 10px; }
+        
+        #customModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; text-align: center; width: 100%; max-width: 320px; }
+        .modal-content button { margin-top: 20px; padding: 12px 30px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; width: 100%; }
+        
+        footer { text-align: center; padding: 20px 16px 10px; font-size: 11px; color: #BBB; background-color: #FDFDFD; }
+
+        /* Admin Button */
+        .admin-footer-btn {
+            display: block;
+            text-align: center;
+            padding: 14px 16px 30px;
+            background-color: #FDFDFD;
+        }
+        .admin-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #CCC;
+            background: none;
+            border: 1px solid #E8E8E8;
+            border-radius: 20px;
+            padding: 6px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .admin-btn:hover { color: #999; border-color: #CCC; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <span class="label">2026 SECO ON-BOARDING</span>
+            <h1>SECO 비전 및 미래전략 교육</h1>
+        </header>
+
+        <div class="summary-container">
+            <div class="summary-box">
+                <div class="summary-item"><i class="fa-regular fa-calendar"></i><div class="lab">교육일자</div><div class="val">04. 21 (화)</div></div>
+                <div class="summary-item"><i class="fa-regular fa-clock"></i><div class="lab">시작시간</div><div class="val">09:30 AM</div></div>
+                <div class="summary-item"><i class="fa-regular fa-user"></i><div class="lab">교육대상</div><div class="val">신입 15명</div></div>
+            </div>
+        </div>
+
+        <section>
+            <div class="urgent">📢 원활한 진행을 위해 09:20까지 입실 바랍니다.</div>
+            <h2 class="section-title">교육 시간표</h2>
+            <div class="schedule-card">
+                <div class="row"><div class="time">09:30~09:50</div><div class="desc"><h4>과정 안내</h4><p>인사팀 오리엔테이션</p></div></div>
+                <div class="row"><div class="time">09:50~11:00</div><div class="desc"><h4>성장계획 수립</h4><p>김태길 책임 (인재개발부문)</p></div></div>
+                <div class="row"><div class="time">11:00~12:00</div><div class="desc"><h4>SECO 미래전략</h4><p>이성현 총괄대표</p></div></div>
+                <div class="row"><div class="time">12:00~13:30</div><div class="desc"><h4>네트워킹 런치</h4><p>중식 및 그룹 티타임</p></div></div>
+                <div class="row"><div class="time">13:30~16:20</div><div class="desc"><h4>SECO 커뮤니케이션</h4><p>이청아 대표 (나비글로벌)</p></div></div>
+                <div class="row"><div class="time">16:20~17:20</div><div class="desc"><h4>AI 워크플로우</h4><p>오늘 배워 내일 바로 쓰는 실무 비법</p></div></div>
+                <div class="row"><div class="time">17:20~17:30</div><div class="desc"><h4>마무리</h4><p>설문 조사 및 교육 종료</p></div></div>
+            </div>
+        </section>
+
+        <!-- 참석 확인 및 법적 안정성 고지 -->
+        <section id="rsvp-form" style="padding-top: 0;">
+            <h2 class="section-title">참석 확인</h2>
+            <div class="form-card">
+                <input type="text" id="userName" placeholder="성함 입력" autocomplete="name">
+                <input type="text" id="userDept" placeholder="소속 부서 입력">
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 8px;">AI 실무 실습용 노트북 지참 가능 여부</label>
+                    <select id="laptopStatus" style="width: 100%; padding: 14px; border: 1px solid #DDD; border-radius: 8px; font-size: 14px; background: white; color: var(--text-main); -webkit-appearance: none; appearance: none;">
+                        <option value="" disabled selected>지참 가능 여부 선택</option>
+                        <option value="지참 가능">네, 개인 노트북 지참 가능합니다</option>
+                        <option value="지참 불가">아니오, 지참이 어렵습니다 (대여 필요)</option>
+                    </select>
+                </div>
+                <textarea id="userMsg" placeholder="인사팀에 남기실 말씀 (문의사항 등)" style="width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #DDD; border-radius: 8px; font-size: 14px; height: 100px; resize: none; background: white; color: var(--text-main); -webkit-appearance: none; appearance: none;"></textarea>
+                <label class="privacy-box">
+                    <input type="checkbox" id="privacyAgree">
+                    <span>개인정보 수집 및 활용 동의<br><small style="color:#888;">참석 확인 및 인사 기록 반영 목적 (목적 달성 후 파기)</small></span>
+                </label>
+                <button class="submit-btn" onclick="submitRSVP()">참석 확인 제출</button>
+            </div>
+            <p style="font-size: 11px; color: #999; margin-top: 15px; line-height: 1.4;">
+                * 본 교육 시간은 사용자의 지휘·감독하에 실시되는 직무 교육으로, 근로기준법에 따라 유급 근로시간에 포함됩니다.
+            </p>
+        </section>
+
+        <section style="padding-top: 0;">
+            <button onclick="document.getElementById('userMsg').focus(); window.scrollTo({top: document.getElementById('userMsg').offsetTop - 200, behavior: 'smooth'});" class="contact-btn" style="width: 100%; border: none; cursor: pointer;"><i class="fa-solid fa-comment-dots"></i> 인사팀 문의 남기기</button>
+        </section>
+        
+        <footer>
+            © 2026 SECO HUMAN RESOURCES TEAM<br>
+            본 안내문은 내부 교육 대상자에게만 제공되는 기밀 문서입니다.
+        </footer>
+
+        <!-- Admin 버튼 -->
+        <div class="admin-footer-btn">
+            <a href="/admin.html" class="admin-btn" id="adminBtn">
+                <i class="fa-solid fa-lock"></i> 관리자
+            </a>
+        </div>
+    </div>
+
+    <!-- 커스텀 모달 (Alert 대용) -->
+    <div id="customModal"><div class="modal-content"><p id="modalMsg"></p><button onclick="closeModal()">확인</button></div></div>
+
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 페이지 | SECO 비전 교육</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root { --primary: #002B5B; --accent: #C5A059; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans KR', sans-serif; }
+        body { background: #F0F2F5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+
+        /* ── 로그인 화면 ── */
+        #loginScreen {
+            width: 100%; max-width: 380px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+            padding: 40px 30px;
+            text-align: center;
+        }
+        #loginScreen .logo { width: 56px; height: 56px; background: var(--primary); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+        #loginScreen .logo i { color: var(--accent); font-size: 24px; }
+        #loginScreen h2 { font-size: 20px; color: var(--primary); margin-bottom: 6px; }
+        #loginScreen p { font-size: 13px; color: #999; margin-bottom: 28px; }
+        #loginScreen input {
+            width: 100%; padding: 14px 16px;
+            border: 1.5px solid #E5E7EB;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        #loginScreen input:focus { border-color: var(--primary); }
+        #loginScreen button {
+            width: 100%; padding: 15px;
+            background: var(--primary); color: white;
+            border: none; border-radius: 10px;
+            font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: opacity 0.2s;
+            margin-top: 4px;
+        }
+        #loginScreen button:hover { opacity: 0.88; }
+        #loginError { color: #E53935; font-size: 13px; margin-top: 12px; display: none; }
+        .back-link { display: inline-block; margin-top: 20px; font-size: 12px; color: #AAA; text-decoration: none; }
+        .back-link:hover { color: var(--primary); }
+
+        /* ── 관리자 대시보드 ── */
+        #adminDashboard { display: none; width: 100%; max-width: 800px; }
+        .dash-header {
+            background: var(--primary); color: white;
+            padding: 20px 24px; border-radius: 16px 16px 0 0;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .dash-header h1 { font-size: 18px; }
+        .dash-header span { font-size: 12px; color: rgba(255,255,255,0.6); }
+        .dash-actions {
+            background: white;
+            padding: 16px 20px;
+            display: flex; gap: 10px; align-items: center;
+            border-bottom: 1px solid #EEE;
+        }
+        .btn-download {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: #2E7D32; color: white;
+            border: none; border-radius: 8px;
+            padding: 10px 18px; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: opacity 0.2s;
+        }
+        .btn-download:hover { opacity: 0.85; }
+        .btn-refresh {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #F5F5F5; color: #555;
+            border: none; border-radius: 8px;
+            padding: 10px 16px; font-size: 13px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-refresh:hover { background: #EAEAEA; }
+        .count-badge { margin-left: auto; font-size: 13px; color: #666; }
+
+        .table-wrap { background: white; overflow-x: auto; border-radius: 0 0 16px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        thead th { background: #F8F9FB; font-size: 12px; font-weight: 700; color: var(--primary); padding: 12px 14px; text-align: left; border-bottom: 2px solid #EEE; }
+        tbody td { padding: 12px 14px; font-size: 13px; color: #333; border-bottom: 1px solid #F0F0F0; vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #FAFBFC; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-yes { background: #E8F5E9; color: #2E7D32; }
+        .badge-no  { background: #FFF3E0; color: #E65100; }
+
+        .loading { text-align: center; padding: 50px 20px; color: #AAA; }
+        .loading i { font-size: 28px; margin-bottom: 12px; display: block; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #logoutBtn {
+            background: none; border: 1px solid rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.8); border-radius: 8px;
+            padding: 6px 12px; font-size: 12px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        #logoutBtn:hover { background: rgba(255,255,255,0.15); }
+    </style>
+</head>
+<body>
+
+    <!-- ① 로그인 화면 -->
+    <div id="loginScreen">
+        <div class="logo"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>관리자 로그인</h2>
+        <p>SECO 비전 교육 참석 데이터 관리</p>
+        <input type="text" id="adminId" placeholder="아이디" autocomplete="username">
+        <input type="password" id="adminPw" placeholder="비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+        <button onclick="doLogin()"><i class="fa-solid fa-right-to-bracket"></i> 로그인</button>
+        <div id="loginError">아이디 또는 비밀번호가 올바르지 않습니다.</div>
+        <a href="/index.html" class="back-link">← 메인 페이지로</a>
+    </div>
+
+    <!-- ② 관리자 대시보드 -->
+    <div id="adminDashboard">
+        <div class="dash-header">
+            <div>
+                <h1><i class="fa-solid fa-table-list"></i> 참석 확인 현황</h1>
+                <span>SECO 비전 및 미래전략 교육 — 2026.04.21</span>
+            </div>
+            <button id="logoutBtn" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </div>
+        <div class="dash-actions">
+            <button class="btn-download" onclick="downloadCSV()"><i class="fa-solid fa-file-arrow-down"></i> CSV 다운로드</button>
+            <button class="btn-refresh" onclick="loadData()"><i class="fa-solid fa-arrows-rotate"></i> 새로고침</button>
+            <span class="count-badge" id="countBadge">불러오는 중...</span>
+        </div>
+        <div class="table-wrap">
+            <div id="tableContainer">
+                <div class="loading"><i class="fa-solid fa-spinner"></i>데이터를 불러오는 중...</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, orderBy, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCWsympwDEnWN852DZTMbeND41af996TLM",
+            authDomain: "seco-vision-629fc.firebaseapp.com",
+            projectId: "seco-vision-629fc",
+            storageBucket: "seco-vision-629fc.firebasestorage.app",
+            messagingSenderId: "192898335400",
+            appId: "1:192898335400:web:c5d15b113d1f4bdf70389d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        let allRows = [];
+
+        // ─── 로그인 ───────────────────────────────────
+        window.doLogin = () => {
+            const id = document.getElementById('adminId').value.trim();
+            const pw = document.getElementById('adminPw').value;
+            if (id === 'admin' && pw === 'gp123') {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('adminDashboard').style.display = 'block';
+                loadData();
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        };
+
+        window.doLogout = () => {
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('adminId').value = '';
+            document.getElementById('adminPw').value = '';
+        };
+
+        // ─── 데이터 로드 ──────────────────────────────
+        window.loadData = async () => {
+            document.getElementById('tableContainer').innerHTML = `<div class="loading"><i class="fa-solid fa-spinner"></i>데이터를 불러오는 중...</div>`;
+            try {
+                const q = query(collection(db, 'attendance'), orderBy('timestamp', 'desc'));
+                const snap = await getDocs(q);
+                allRows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderTable(allRows);
+            } catch (e) {
+                console.error(e);
+                document.getElementById('tableContainer').innerHTML = `<div class="loading" style="color:#E53935;"><i class="fa-solid fa-triangle-exclamation"></i>데이터 불러오기 실패<br><small>${e.message}</small></div>`;
+            }
+        };
+
+        // ─── 테이블 렌더링 ────────────────────────────
+        function renderTable(rows) {
+            document.getElementById('countBadge').textContent = `총 ${rows.length}명 참석 확인`;
+            if (rows.length === 0) {
+                document.getElementById('tableContainer').innerHTML = `<div class="loading">아직 제출된 데이터가 없습니다.</div>`;
+                return;
+            }
+            const html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>성명</th>
+                            <th>부서</th>
+                            <th>노트북 지참</th>
+                            <th>남긴 말씀</th>
+                            <th>제출 시각</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map((r, i) => `
+                        <tr>
+                            <td>${rows.length - i}</td>
+                            <td><strong>${esc(r.name)}</strong></td>
+                            <td>${esc(r.department)}</td>
+                            <td>
+                                <span class="badge ${r.laptop === '지참 가능' ? 'badge-yes' : 'badge-no'}">
+                                    ${esc(r.laptop)}
+                                </span>
+                            </td>
+                            <td style="max-width:200px; white-space:pre-wrap; word-break:break-all;">${esc(r.message || '—')}</td>
+                            <td style="white-space:nowrap;">${fmtDate(r.timestamp)}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>`;
+            document.getElementById('tableContainer').innerHTML = html;
+        }
+
+        // ─── CSV 다운로드 ─────────────────────────────
+        window.downloadCSV = () => {
+            if (!allRows.length) { alert('다운로드할 데이터가 없습니다.'); return; }
+            const header = ['번호', '성명', '부서', '노트북지참', '남긴말씀', '제출시각'];
+            const rows   = allRows.map((r, i) => [
+                allRows.length - i,
+                r.name, r.department, r.laptop,
+                (r.message || '').replace(/,/g, '，').replace(/\n/g, ' '),
+                fmtDate(r.timestamp)
+            ]);
+            const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+            const bom  = '\uFEFF';
+            const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8;' });
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url;
+            a.download = `SECO_비전교육_참석자_${new Date().toLocaleDateString('ko-KR').replace(/\. /g,'-').replace('.','')}csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // ─── 유틸 ─────────────────────────────────────
+        function esc(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+        function fmtDate(ts) {
+            if (!ts) return '—';
+            try { return new Date(ts).toLocaleString('ko-KR'); } catch { return ts; }
+        }
+    </script>
+</body>
+</html>
